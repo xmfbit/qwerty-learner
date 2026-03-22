@@ -1,6 +1,6 @@
-import { CHAPTER_LENGTH } from '@/constants'
 import { currentChapterAtom, currentDictInfoAtom, reviewModeInfoAtom } from '@/store'
 import type { Word, WordWithIndex } from '@/typings/index'
+import { getDictionaryChapters, getWordsForChapter } from '@/utils/dictionaryChapters'
 import { wordListFetcher } from '@/utils/wordListFetcher'
 import { useAtom, useAtomValue } from 'jotai'
 import { useMemo } from 'react'
@@ -19,14 +19,19 @@ export function useWordList(): UseWordListResult {
   const currentDictInfo = useAtomValue(currentDictInfoAtom)
   const [currentChapter, setCurrentChapter] = useAtom(currentChapterAtom)
   const { isReviewMode, reviewRecord } = useAtomValue(reviewModeInfoAtom)
+  const { data: wordList, error, isLoading } = useSWR(currentDictInfo.url, wordListFetcher)
+  const chapterCount = useMemo(() => getDictionaryChapters(currentDictInfo.id, currentDictInfo.length, wordList).length, [
+    currentDictInfo.id,
+    currentDictInfo.length,
+    wordList,
+  ])
 
   // Reset current chapter to 0, when currentChapter is greater than chapterCount.
-  if (currentChapter >= currentDictInfo.chapterCount) {
+  if (wordList && chapterCount > 0 && currentChapter >= chapterCount) {
     setCurrentChapter(0)
   }
 
   const isFirstChapter = !isReviewMode && currentDictInfo.id === 'cet4' && currentChapter === 0
-  const { data: wordList, error, isLoading } = useSWR(currentDictInfo.url, wordListFetcher)
 
   const words: WordWithIndex[] = useMemo(() => {
     let newWords: Word[]
@@ -35,7 +40,7 @@ export function useWordList(): UseWordListResult {
     } else if (isReviewMode) {
       newWords = reviewRecord?.words ?? []
     } else if (wordList) {
-      newWords = wordList.slice(currentChapter * CHAPTER_LENGTH, (currentChapter + 1) * CHAPTER_LENGTH)
+      newWords = getWordsForChapter(currentDictInfo.id, wordList, currentChapter)
     } else {
       newWords = []
     }
@@ -43,6 +48,8 @@ export function useWordList(): UseWordListResult {
     // 记录原始 index, 并对 word.trans 做兜底处理
     return newWords.map((word, index) => {
       let trans: string[]
+      let transZh: string[]
+      let transEn: string[]
       if (Array.isArray(word.trans)) {
         trans = word.trans.filter((item) => typeof item === 'string')
       } else if (word.trans === null || word.trans === undefined || typeof word.trans === 'object') {
@@ -50,13 +57,32 @@ export function useWordList(): UseWordListResult {
       } else {
         trans = [String(word.trans)]
       }
+
+      if (Array.isArray(word.transZh)) {
+        transZh = word.transZh.filter((item) => typeof item === 'string')
+      } else if (word.transZh === null || word.transZh === undefined || typeof word.transZh === 'object') {
+        transZh = []
+      } else {
+        transZh = [String(word.transZh)]
+      }
+
+      if (Array.isArray(word.transEn)) {
+        transEn = word.transEn.filter((item) => typeof item === 'string')
+      } else if (word.transEn === null || word.transEn === undefined || typeof word.transEn === 'object') {
+        transEn = []
+      } else {
+        transEn = [String(word.transEn)]
+      }
+
       return {
         ...word,
         index,
         trans,
+        transZh,
+        transEn,
       }
     })
-  }, [isFirstChapter, isReviewMode, wordList, reviewRecord?.words, currentChapter])
+  }, [currentChapter, currentDictInfo.id, isFirstChapter, isReviewMode, reviewRecord?.words, wordList])
 
   return { words, isLoading, error }
 }

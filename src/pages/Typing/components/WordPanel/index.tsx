@@ -6,8 +6,17 @@ import Phonetic from './components/Phonetic'
 import Translation from './components/Translation'
 import WordComponent from './components/Word'
 import { usePrefetchPronunciationSound } from '@/hooks/usePronunciation'
-import { isReviewModeAtom, isShowPrevAndNextWordAtom, loopWordConfigAtom, phoneticConfigAtom, reviewModeInfoAtom } from '@/store'
+import {
+  currentDictInfoAtom,
+  isReviewModeAtom,
+  isShowPrevAndNextWordAtom,
+  loopWordConfigAtom,
+  phoneticConfigAtom,
+  reviewModeInfoAtom,
+  translationDisplayConfigAtom,
+} from '@/store'
 import type { Word } from '@/typings'
+import { EUDIC_WORDBOOK_ID } from '@/utils/dictionaryChapters'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useCallback, useContext, useMemo, useState } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
@@ -20,6 +29,8 @@ export default function WordPanel() {
   const [wordComponentKey, setWordComponentKey] = useState(0)
   const [currentWordExerciseCount, setCurrentWordExerciseCount] = useState(0)
   const { times: loopWordTimes } = useAtomValue(loopWordConfigAtom)
+  const currentDictInfo = useAtomValue(currentDictInfoAtom)
+  const translationDisplayConfig = useAtomValue(translationDisplayConfigAtom)
   const currentWord = state.chapterData.words[state.chapterData.index]
   const nextWord = state.chapterData.words[state.chapterData.index + 1] as Word | undefined
 
@@ -148,6 +159,57 @@ export default function WordPanel() {
     return isShowTranslation || state.isTransVisible
   }, [isShowTranslation, state.isTransVisible])
 
+  const translationText = useMemo(() => {
+    if (!currentWord) {
+      return ''
+    }
+
+    if (currentDictInfo.id === EUDIC_WORDBOOK_ID) {
+      const translationLines = []
+      const zhTranslations = currentWord.transZh ?? currentWord.trans
+      const enTranslations = currentWord.transEn ?? []
+
+      if (translationDisplayConfig.isShowChinese && zhTranslations.length > 0) {
+        translationLines.push(`中：${zhTranslations.join('；')}`)
+      }
+
+      if (translationDisplayConfig.isShowEnglish && enTranslations.length > 0) {
+        translationLines.push(`英：${enTranslations.join('；')}`)
+      }
+
+      if (translationLines.length > 0) {
+        return translationLines.join('\n')
+      }
+
+      return '暂无释义'
+    }
+
+    if (currentWord.trans.length > 0) {
+      return currentWord.trans.join('；')
+    }
+
+    return ''
+  }, [currentDictInfo.id, currentWord, translationDisplayConfig.isShowChinese, translationDisplayConfig.isShowEnglish])
+
+  const metadataText = useMemo(() => {
+    if (!currentWord || currentDictInfo.id !== EUDIC_WORDBOOK_ID) {
+      return ''
+    }
+
+    const parts = []
+    if (currentWord.addedAt) {
+      parts.push(`加入时间 ${currentWord.addedAt}`)
+    }
+    if (typeof currentWord.searchCount === 'number') {
+      parts.push(`查询 ${currentWord.searchCount} 次`)
+    }
+    if (typeof currentWord.rating === 'number' && currentWord.rating >= 0) {
+      parts.push(`评分 ${currentWord.rating}`)
+    }
+
+    return parts.join(' · ')
+  }, [currentDictInfo.id, currentWord])
+
   return (
     <div className="container flex h-full w-full flex-col items-center justify-center">
       <div className="container flex h-24 w-full shrink-0 grow-0 justify-between px-12 pt-10">
@@ -174,11 +236,14 @@ export default function WordPanel() {
               <WordComponent word={currentWord} onFinish={onFinish} key={wordComponentKey} />
               {phoneticConfig.isOpen && <Phonetic word={currentWord} />}
               <Translation
-                trans={currentWord.trans.join('；')}
+                trans={translationText}
                 showTrans={shouldShowTranslation}
                 onMouseEnter={() => handleShowTranslation(true)}
                 onMouseLeave={() => handleShowTranslation(false)}
               />
+              {shouldShowTranslation && metadataText && (
+                <p className="pb-2 text-center text-sm text-gray-500 dark:text-gray-400">{metadataText}</p>
+              )}
             </div>
           </div>
         )}

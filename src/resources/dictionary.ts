@@ -4155,11 +4155,27 @@ const indonesianDicts: DictionaryResource[] = [
   },
 ]
 
+// 自定义词库
+const customDicts: DictionaryResource[] = [
+  {
+    id: 'eudic-wordbook',
+    name: '欧路生词本',
+    description: '从本机欧路词典生词本同步生成',
+    category: '自定义词库',
+    tags: ['欧路', '生词本', '自动同步'],
+    url: '/dicts/eudic-wordbook.json',
+    length: 1498,
+    language: 'en',
+    languageCategory: 'en',
+  },
+]
+
 /**
  * Built-in dictionaries in an array.
  * Why arrays? Because it keeps the order across browsers.
  */
 export const dictionaryResources: DictionaryResource[] = [
+  ...customDicts,
   ...chinaExam,
   ...internationalExam,
   ...childrenEnglish,

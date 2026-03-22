@@ -6,7 +6,13 @@ import { findCommonValues } from '@/utils'
 import { useAtomValue } from 'jotai'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-export default function DictionaryGroup({ groupedDictsByTag }: { groupedDictsByTag: Record<string, Dictionary[]> }) {
+export default function DictionaryGroup({
+  categoryName,
+  groupedDictsByTag,
+}: {
+  categoryName: string
+  groupedDictsByTag: Record<string, Dictionary[]>
+}) {
   const tagList = useMemo(() => Object.keys(groupedDictsByTag), [groupedDictsByTag])
   const [currentTag, setCurrentTag] = useState(tagList.length > 0 ? tagList[0] : '')
   const currentDictInfo = useAtomValue(currentDictInfoAtom)
@@ -24,6 +30,7 @@ export default function DictionaryGroup({ groupedDictsByTag }: { groupedDictsByT
 
   return (
     <div>
+      <h2 className="mb-4 text-2xl font-semibold text-gray-800 dark:text-gray-100">{categoryName}</h2>
       <DictTagSwitcher tagList={tagList} currentTag={currentTag} onChangeCurrentTag={onChangeCurrentTag} />
       <div className="mt-8 grid gap-x-5 gap-y-10 px-1 pb-4 sm:grid-cols-1 md:grid-cols-2 dic3:grid-cols-3 dic4:grid-cols-4">
         {currentTag && groupedDictsByTag[currentTag] ? (

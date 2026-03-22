@@ -62,6 +62,11 @@ export const pronunciationConfigAtom = atomForConfig('pronunciation', {
 
 export const fontSizeConfigAtom = atomForConfig('fontsize', defaultFontSizeConfig)
 
+export const translationDisplayConfigAtom = atomForConfig('translationDisplayConfig', {
+  isShowChinese: true,
+  isShowEnglish: true,
+})
+
 export const pronunciationIsOpenAtom = atom((get) => get(pronunciationConfigAtom).isOpen)
 
 export const pronunciationIsTransReadAtom = atom((get) => get(pronunciationConfigAtom).isTransRead)
