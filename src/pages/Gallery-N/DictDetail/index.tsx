@@ -7,6 +7,7 @@ import useErrorWordData from '../hooks/useErrorWords'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { useDictionaryChapters } from '@/hooks/useDictionaryChapters'
 import { currentChapterAtom, currentDictIdAtom, reviewModeInfoAtom } from '@/store'
 import type { Dictionary } from '@/typings'
 import range from '@/utils/range'
@@ -31,6 +32,7 @@ export default function DictDetail({ dictionary: dict }: { dictionary: Dictionar
   const navigate = useNavigate()
   const { deleteWordRecord } = useDeleteWordRecord()
   const [reload, setReload] = useState(false)
+  const { chapters, chapterCount } = useDictionaryChapters(dict)
 
   const chapter = useMemo(() => (dict.id === currentDictId ? currentChapter : 0), [currentChapter, currentDictId, dict.id])
   const { errorWordData, isLoading, error } = useErrorWordData(dict, reload)
@@ -70,7 +72,7 @@ export default function DictDetail({ dictionary: dict }: { dictionary: Dictionar
     <div className="flex flex-col rounded-[4rem] px-4 py-3 pl-5 text-gray-800 dark:text-gray-300">
       <div className="text relative flex h-40 flex-col gap-2">
         <h3 className="text-2xl font-semibold">{dict.name}</h3>
-        <p className="mt-1">{dict.chapterCount} 章节</p>
+        <p className="mt-1">{chapterCount} 章节</p>
         <p>共 {dict.length} 词</p>
         <p>{dict.description}</p>
         <div className="absolute bottom-5 right-4">
@@ -111,12 +113,16 @@ export default function DictDetail({ dictionary: dict }: { dictionary: Dictionar
           <TabsContent value={Tab.Chapters} className="h-full ">
             <ScrollArea className="h-[30rem] ">
               <div className="flex w-full flex-wrap gap-3">
-                {range(0, dict.chapterCount, 1).map((index) => (
+                {range(0, chapterCount, 1).map((index) => (
                   <Chapter
                     key={`${dict.id}-${index}`}
                     index={index}
                     checked={chapter === index}
                     dictID={dict.id}
+                    label={chapters[index]?.shortLabel}
+                    subtitle={
+                      chapters[index] ? `${chapters[index].dateRange ? `${chapters[index].dateRange} · ` : ''}${chapters[index].wordCount} 词` : ''
+                    }
                     onChange={onChangeChapter}
                   />
                 ))}

@@ -22,9 +22,14 @@ export const PRONUNCIATION_PHONETIC_MAP: Pronunciation2PhoneticMap = {
 export type Word = {
   name: string
   trans: string[]
+  transZh?: string[]
+  transEn?: string[]
   usphone: string
   ukphone: string
   notation?: string
+  addedAt?: string
+  rating?: number
+  searchCount?: number
 }
 
 export type WordWithIndex = Word & {
